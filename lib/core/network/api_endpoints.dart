@@ -20,6 +20,7 @@ class ApiEndpoints {
   static const String foods           = '/v1/foods';
   static const String foodCategories  = '/v1/foods/categories';
   static const String foodContent     = '/v1/foods/content';
+  static const String nutritionAnalyze = '/v1/nutrition/analyze';
 
   // ---------------------------------------------------------------------------
   // Meals  —  /v1/meals/*
@@ -46,6 +47,7 @@ class ApiEndpoints {
   // Progress / Analytics  —  /v1/progress/*
   // ---------------------------------------------------------------------------
   static const String progress         = '/v1/progress';
+  static const String progressSummary  = '/v1/progress/progress';
   static const String progressBmi      = '/v1/progress/bmi';
   static const String progressNutrients = '/v1/progress/nutrients';
   static const String progressCalories  = '/v1/progress/calories';

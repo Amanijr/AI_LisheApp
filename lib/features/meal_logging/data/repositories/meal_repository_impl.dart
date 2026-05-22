@@ -44,8 +44,7 @@ class MealRepositoryImpl implements MealRepository {
       final dateStr = date != null
           ? '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'
           : null;
-      final models = await remoteDataSource.getMeals(date: dateStr);
-      return models.map((m) => m.toEntity()).toList();
+      return await remoteDataSource.getMeals(date: dateStr);
     } catch (_) {
       final start = date;
       final end = date != null ? date.add(const Duration(days: 1)) : null;
@@ -119,7 +118,7 @@ class MealRepositoryImpl implements MealRepository {
       try {
         await remoteDataSource.logMeal({
           'foodId': log.foodId,
-          'mealPeriod': log.mealPeriod,
+          'mealPeriod': log.mealPeriod.toLowerCase(),
           'quantity': log.quantity,
           'unit': log.unit,
           'loggedAt': log.loggedAt.toIso8601String(),

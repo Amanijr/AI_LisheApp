@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/local_storage_service.dart';
 import '../../features/auth/data/datasources/auth_remote_datasource.dart';
 import 'api_endpoints.dart';
+import 'api_error.dart';
 
 class DioInterceptor extends Interceptor {
   final Ref _ref;
@@ -30,6 +31,19 @@ class DioInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
     if (err.response?.statusCode != 401) {
+      if (err.type == DioExceptionType.cancel &&
+          err.message != null &&
+          err.message!.isNotEmpty) {
+        handler.next(
+          DioException(
+            requestOptions: err.requestOptions,
+            type: err.type,
+            message: ApiErrorMapper.fromDio(err).message,
+            error: err.error,
+          ),
+        );
+        return;
+      }
       handler.next(err);
       return;
     }

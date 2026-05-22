@@ -3,11 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/auth_brand_header.dart';
+import '../widgets/auth_footer_link.dart';
+import '../widgets/auth_form_card.dart';
+import '../widgets/auth_form_field.dart';
+import '../widgets/auth_screen_shell.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -55,56 +59,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
 
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(AppDimensions.paddingLarge),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return AuthScreenShell(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: AppSpacing.huge.h),
+            const AuthBrandHeader(
+              icon: Icons.eco_rounded,
+              title: 'Lishe',
+              subtitle: 'Karibu tena! Endesha safari yako ya lishe.',
+            ),
+            SizedBox(height: AppSpacing.xxxl.h),
+            AuthFormCard(
               children: [
-                SizedBox(height: 60.h),
-                Center(
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 80.w,
-                        height: 80.w,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.restaurant_menu,
-                          size: 40.sp,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      SizedBox(height: 16.h),
-                      Text(
-                        'Lishe',
-                        style:
-                            Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        'Karibu tena!',
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 48.h),
-                AppTextField(
+                AuthFormField(
                   label: 'Email',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
                   prefixIcon: const Icon(Icons.email_outlined),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
@@ -116,23 +90,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     return null;
                   },
                 ),
-                SizedBox(height: 16.h),
-                AppTextField(
+                AuthFormField(
                   label: 'Password',
                   controller: _passwordController,
                   obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
                   prefixIcon: const Icon(Icons.lock_outline),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_off
-                          : Icons.visibility,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _obscurePassword = !_obscurePassword;
-                      });
-                    },
+                  suffixIcon: AuthPasswordToggle(
+                    obscure: _obscurePassword,
+                    onToggle: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
@@ -144,38 +111,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     return null;
                   },
                 ),
-                SizedBox(height: 8.h),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {
-                      context.push(Routes.forgotPassword);
-                    },
+                    onPressed: () => context.push(Routes.forgotPassword),
                     child: const Text('Forgot Password?'),
                   ),
                 ),
-                SizedBox(height: 24.h),
                 AppButton(
                   text: 'Login',
                   onPressed: _handleLogin,
                   isLoading: authState.isLoading,
                 ),
-                SizedBox(height: 16.h),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text("Don't have an account?"),
-                    TextButton(
-                      onPressed: () {
-                        context.go(Routes.register);
-                      },
-                      child: Text('Register'),
-                    ),
-                  ],
-                ),
               ],
             ),
-          ),
+            AuthFooterLink(
+              prompt: "Don't have an account?",
+              actionLabel: 'Register',
+              onAction: () => context.go(Routes.register),
+            ),
+            SizedBox(height: AppSpacing.xxl.h),
+          ],
         ),
       ),
     );

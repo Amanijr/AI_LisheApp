@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_radius.dart';
+import '../../../../core/constants/app_spacing.dart';
 
 class BMIGauge extends StatelessWidget {
   final double bmi;
@@ -17,44 +19,61 @@ class BMIGauge extends StatelessWidget {
         Text(
           bmi.toStringAsFixed(1),
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w800,
                 color: color,
               ),
         ),
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm.w,
+            vertical: AppSpacing.xs.h,
+          ),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12.r),
+            color: color.withValues(alpha: 0.12),
+            borderRadius: AppRadius.pillAll,
           ),
           child: Text(
             category,
-            style: TextStyle(
-              fontSize: 12.sp,
-              color: color,
-              fontWeight: FontWeight.w500,
-            ),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
           ),
         ),
-        SizedBox(height: 8.h),
+        SizedBox(height: AppSpacing.sm.h),
         SizedBox(
-          height: 8.h,
+          height: 6.h,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(4.r),
+            borderRadius: AppRadius.xsAll,
             child: LinearProgressIndicator(
               value: _getBMIProgress(bmi),
-              backgroundColor: Colors.grey.shade200,
+              backgroundColor: AppColors.border,
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
         ),
-        SizedBox(height: 4.h),
+        SizedBox(height: AppSpacing.xs.h),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('18.5', style: TextStyle(fontSize: 10.sp, color: Colors.blue)),
-            Text('25', style: TextStyle(fontSize: 10.sp, color: Colors.green)),
-            Text('30', style: TextStyle(fontSize: 10.sp, color: Colors.orange)),
+            Text(
+              '18.5',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.secondary,
+                  ),
+            ),
+            Text(
+              '25',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.success,
+                  ),
+            ),
+            Text(
+              '30',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.warning,
+                  ),
+            ),
           ],
         ),
       ],
@@ -69,7 +88,7 @@ class BMIGauge extends StatelessWidget {
   }
 
   Color _getBMIColor(double bmi) {
-    if (bmi < 18.5) return Colors.blue;
+    if (bmi < 18.5) return AppColors.secondary;
     if (bmi < 25) return AppColors.success;
     if (bmi < 30) return AppColors.warning;
     return AppColors.error;

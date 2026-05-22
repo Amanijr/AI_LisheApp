@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/theme/component_styles.dart';
+import '../../../core/widgets/app_button.dart' show AppButton, AppButtonVariant;
+import '../../../core/widgets/app_card.dart';
 import '../controllers/onboarding_controller.dart';
+import '../widgets/onboarding_footer.dart';
+import '../widgets/onboarding_form_section.dart';
+import '../widgets/onboarding_step_page.dart';
+import '../widgets/onboarding_steps.dart';
 
 class BasicInfoPage extends ConsumerStatefulWidget {
   const BasicInfoPage({super.key});
@@ -21,22 +28,11 @@ class _BasicInfoPageState extends ConsumerState<BasicInfoPage> {
       _weightController.text.isNotEmpty && _heightController.text.isNotEmpty;
 
   double? _bmi;
-  String _bmiMessage = "";
-  String _bmiSecondaryMessage = "";
-  Color _bmiMessageColor = Colors.green.shade900;
-  Color _bmiContainerColor = Colors.green.shade50;
-  Icon _bmiIcon = Icon(
-    Icons.info_outline,
-    color: Colors.green.shade700,
-    size: 20,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-
-    // We'll use onChanged handlers instead of listeners
-  }
+  String _bmiMessage = '';
+  String _bmiSecondaryMessage = '';
+  Color _bmiMessageColor = AppColors.onPrimaryContainer;
+  Color _bmiContainerColor = AppColors.primaryContainer;
+  IconData _bmiIcon = Icons.info_outline_rounded;
 
   String _bmiCategory() {
     if (_bmi == null) return 'unknown';
@@ -46,63 +42,44 @@ class _BasicInfoPageState extends ConsumerState<BasicInfoPage> {
   }
 
   void _calculateBMI() {
-    if (_weightController.text.isNotEmpty &&
-        _heightController.text.isNotEmpty) {
-      try {
-        double weight = double.parse(_weightController.text);
-        double heightInCm = double.parse(_heightController.text);
-        double heightInMeters = heightInCm / 100;
-
-        // BMI formula: weight (kg) / (height (m) * height (m))
-        double calculatedBMI = weight / (heightInMeters * heightInMeters);
-
-        setState(() {
-          _bmi = calculatedBMI;
-
-          // Update message based on BMI category
-          if (calculatedBMI < 18.5) {
-            _bmiMessage =
-                "☝️ Your BMI is ${calculatedBMI.toStringAsFixed(2)}, which is considered underweight.";
-            _bmiSecondaryMessage =
-                "This is a warning sign. Follow nutrition and strength-building recommendations to regain a healthy weight.";
-            _bmiMessageColor = Colors.orange.shade900;
-            _bmiContainerColor = Colors.orange.shade50;
-            _bmiIcon = Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.orange.shade700,
-              size: 20,
-            );
-          } else if (calculatedBMI >= 18.5 && calculatedBMI < 25) {
-            _bmiMessage =
-                "☑️ Your BMI is ${calculatedBMI.toStringAsFixed(2)}, which is in the healthy range.";
-            _bmiSecondaryMessage =
-                "Your BMI is good. Keep up balanced meals and regular movement to stay healthy.";
-            _bmiMessageColor = Colors.green.shade900;
-            _bmiContainerColor = Colors.green.shade50;
-            _bmiIcon = Icon(
-              Icons.check_circle_outline,
-              color: Colors.green.shade700,
-              size: 20,
-            );
-          } else {
-            _bmiMessage =
-                "☝️ Your BMI is ${calculatedBMI.toStringAsFixed(2)}, which is considered overweight.";
-            _bmiSecondaryMessage =
-                "This is a warning sign. Use our recommendations to reduce risk and improve your weight safely.";
-            _bmiMessageColor = Colors.red.shade900;
-            _bmiContainerColor = Colors.red.shade50;
-            _bmiIcon = Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.red.shade700,
-              size: 20,
-            );
-          }
-        });
-      } catch (e) {
-        // Handle parsing errors
-        print("Error calculating BMI: $e");
-      }
+    if (_weightController.text.isEmpty || _heightController.text.isEmpty) {
+      return;
     }
+    try {
+      final weight = double.parse(_weightController.text);
+      final heightInCm = double.parse(_heightController.text);
+      final heightInMeters = heightInCm / 100;
+      final calculatedBMI = weight / (heightInMeters * heightInMeters);
+
+      setState(() {
+        _bmi = calculatedBMI;
+        if (calculatedBMI < 18.5) {
+          _bmiMessage =
+              'Your BMI is ${calculatedBMI.toStringAsFixed(2)}, which is considered underweight.';
+          _bmiSecondaryMessage =
+              'Follow nutrition and strength-building recommendations to regain a healthy weight.';
+          _bmiMessageColor = AppColors.warning;
+          _bmiContainerColor = AppColors.accentContainer;
+          _bmiIcon = Icons.warning_amber_rounded;
+        } else if (calculatedBMI < 25) {
+          _bmiMessage =
+              'Your BMI is ${calculatedBMI.toStringAsFixed(2)}, which is in the healthy range.';
+          _bmiSecondaryMessage =
+              'Keep up balanced meals and regular movement to stay healthy.';
+          _bmiMessageColor = AppColors.onPrimaryContainer;
+          _bmiContainerColor = AppColors.primaryContainer;
+          _bmiIcon = Icons.check_circle_outline_rounded;
+        } else {
+          _bmiMessage =
+              'Your BMI is ${calculatedBMI.toStringAsFixed(2)}, which is considered overweight.';
+          _bmiSecondaryMessage =
+              'Use our recommendations to reduce risk and improve your weight safely.';
+          _bmiMessageColor = AppColors.error;
+          _bmiContainerColor = const Color(0xFFFFEBEE);
+          _bmiIcon = Icons.warning_amber_rounded;
+        }
+      });
+    } catch (_) {}
   }
 
   @override
@@ -114,383 +91,142 @@ class _BasicInfoPageState extends ConsumerState<BasicInfoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final size = MediaQuery.of(context).size;
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
+    return OnboardingStepPage(
+      step: OnboardingSteps.basicInfo,
+      title: 'Tell us about you',
+      subtitle: "We'll use this to calculate your calorie needs",
+      body: AppCard(
+        elevation: 0,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header
-            Container(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: .03),
-                    offset: const Offset(0, 3),
-                    blurRadius: 10,
-                  ),
+            OnboardingFormSection(
+              emoji: '⚖️',
+              label: 'Weight',
+              child: TextField(
+                controller: _weightController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,1}$')),
                 ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Back button and progress indicator
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.arrow_back,
-                            color: Colors.black87,
-                            size: 18,
-                          ),
-                        ),
-                        onPressed: () => context.pop(),
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                      ),
-
-                      const SizedBox(width: 16),
-
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "Step 3 of 5",
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            LinearProgressIndicator(
-                              value: 0.60,
-                              backgroundColor: Colors.grey.shade200,
-                              color: const Color(0xFF4CAF50),
-                              borderRadius: BorderRadius.circular(2),
-                              minHeight: 4,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(
-                        width: 40,
-                      ), // To balance with the back button
-                    ],
-                  ),
-
-                  const SizedBox(height: 32),
-
-                  // Title
-                  Text(
-                        "Tell us about you",
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                        textAlign: TextAlign.center,
-                      )
-                      .animate()
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-
-                  const SizedBox(height: 12),
-
-                  Text(
-                        "We'll use this to calculate your calorie needs",
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey.shade600,
-                        ),
-                        textAlign: TextAlign.center,
-                      )
-                      .animate()
-                      .fadeIn(duration: 300.ms, delay: 100.ms)
-                      .slideY(begin: 0.1, end: 0),
-                ],
+                onChanged: (_) {
+                  setState(() {});
+                  _calculateBMI();
+                },
+                decoration: ComponentStyles.inputDecoration(
+                  context: context,
+                  label: 'Weight',
+                  hint: 'kg',
+                ),
               ),
             ),
-
-            // Form Fields
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: Column(
+            SizedBox(height: AppSpacing.xxl),
+            OnboardingFormSection(
+              emoji: '📏',
+              label: 'Height',
+              child: TextField(
+                controller: _heightController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,1}$')),
+                ],
+                onChanged: (_) {
+                  setState(() {});
+                  _calculateBMI();
+                },
+                decoration: ComponentStyles.inputDecoration(
+                  context: context,
+                  label: 'Height',
+                  hint: 'cm',
+                ),
+              ),
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: Container(
+                key: ValueKey<String>(_bmiMessage),
+                margin: EdgeInsets.only(top: AppSpacing.xxl),
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: _bmiContainerColor,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Weight Field
-                    _buildLabeledField(
-                      emoji: '⚖️',
-                      label: 'Weight',
-                      child: TextField(
-                        controller: _weightController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d+\.?\d{0,1}$'),
+                    Icon(_bmiIcon, color: _bmiMessageColor, size: 22),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _bmi != null
+                                ? _bmiMessage
+                                : 'Your height and weight help us determine your body composition and calorie requirements.',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(
+                                  color: _bmiMessageColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
                           ),
-                        ],
-                        decoration: InputDecoration(
-                          hintText: 'kg',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade300),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
-                        ),
-                        onChanged: (_) {
-                          setState(() {});
-                          _calculateBMI();
-                        },
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Height Field
-                    _buildLabeledField(
-                      emoji: '📏',
-                      label: 'Height',
-                      child: TextField(
-                        controller: _heightController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d+\.?\d{0,1}$'),
-                          ),
-                        ],
-                        decoration: InputDecoration(
-                          hintText: 'cm',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade300),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
-                        ),
-                        onChanged: (_) {
-                          setState(() {});
-                          _calculateBMI();
-                        },
-                      ),
-                    ),
-
-                    // Info message
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      child: Container(
-                        key: ValueKey<String>(_bmiMessage),
-                        margin: const EdgeInsets.only(top: 36),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: _bmiContainerColor,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _bmiIcon,
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _bmi != null
-                                        ? _bmiMessage
-                                        : "Your height and weight help us determine your body composition and calorie requirements.",
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      color: _bmiMessageColor,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  if (_bmi != null) ...[
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      _bmiSecondaryMessage,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: _bmiMessageColor,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
+                          if (_bmi != null) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              _bmiSecondaryMessage,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: _bmiMessageColor),
                             ),
                           ],
-                        ),
+                        ],
                       ),
                     ),
-                    if (_bmi != null && _bmiCategory() != 'normal')
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              context.pushNamed(
-                                'bmiRecommendations',
-                                extra: {
-                                  'bmi': _bmi,
-                                  'category': _bmiCategory(),
-                                },
-                              );
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF4CAF50),
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: const Text(
-                              'View Recommendations',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
             ),
-
-            // Continue Button (fixed at bottom)
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    offset: const Offset(0, -3),
-                    blurRadius: 20,
-                  ),
-                ],
-                border: Border(
-                  top: BorderSide(color: Colors.grey.shade100, width: 1),
-                ),
+            if (_bmi != null && _bmiCategory() != 'normal') ...[
+              SizedBox(height: AppSpacing.lg),
+              AppButton(
+                text: 'View Recommendations',
+                variant: AppButtonVariant.tonal,
+                onPressed: () {
+                  context.pushNamed(
+                    'bmiRecommendations',
+                    extra: {
+                      'bmi': _bmi,
+                      'category': _bmiCategory(),
+                    },
+                  );
+                },
               ),
-              child: SafeArea(
-                top: false,
-                child: AnimatedOpacity(
-                  opacity: _isFormValid ? 1.0 : 0.5,
-                  duration: const Duration(milliseconds: 200),
-                  child: ElevatedButton(
-                    onPressed:
-                        _isFormValid
-                            ? () {
-                              HapticFeedback.mediumImpact();
-
-                              // Save height and weight
-                              final onboardingController = ref.read(
-                                onboardingControllerProvider.notifier,
-                              );
-                              final onboardingState = ref.read(
-                                onboardingControllerProvider,
-                              );
-
-                              // Update state with height and weight
-                              onboardingController.setBasicInfo(
-                                birthYear: onboardingState.birthYear,
-                                weight: double.parse(_weightController.text),
-                                height: double.parse(_heightController.text),
-                                activityLevel:
-                                    onboardingState.activityLevel ?? '',
-                              );
-
-                              // Navigate to the age page
-                              context.pushNamed('ageStep');
-                            }
-                            : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4CAF50),
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey.shade300,
-                      disabledForegroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 56),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          _isFormValid
-                              ? 'Continue'
-                              : 'Complete all fields to continue',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (_isFormValid) ...[
-                          const SizedBox(width: 8),
-                          const Icon(Icons.arrow_forward, size: 18),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            ],
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildLabeledField({
-    required String emoji,
-    required String label,
-    required Widget child,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionLabel(emoji: emoji, label: label),
-        const SizedBox(height: 8),
-        child,
-      ],
-    ).animate().fadeIn(duration: 400.ms, delay: 200.ms);
-  }
-
-  Widget _buildSectionLabel({required String emoji, required String label}) {
-    return Row(
-      children: [
-        Text(emoji, style: const TextStyle(fontSize: 20)),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
-        ),
-      ],
+      footer: OnboardingFooter(
+        enabled: _isFormValid,
+        disabledLabel: 'Complete all fields to continue',
+        onPressed: !_isFormValid
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                final notifier =
+                    ref.read(onboardingControllerProvider.notifier);
+                final state = ref.read(onboardingControllerProvider);
+                notifier.setBasicInfo(
+                  birthYear: state.birthYear,
+                  weight: double.parse(_weightController.text),
+                  height: double.parse(_heightController.text),
+                  activityLevel: state.activityLevel ?? '',
+                );
+                context.pushNamed('ageStep');
+              },
+      ),
     );
   }
 }

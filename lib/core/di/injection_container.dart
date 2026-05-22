@@ -9,9 +9,15 @@ import '../database/database_helper.dart';
 import '../../features/meal_logging/data/datasources/meal_local_datasource.dart';
 import '../../features/weight_tracking/data/datasources/weight_local_datasource.dart';
 
-// SharedPreferences provider with proper initialization
+SharedPreferences? _initializedPrefs;
+
+// SharedPreferences provider — requires [initializeDependencies] in main().
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
-  throw UnimplementedError('Use initializeDependencies() first');
+  final prefs = _initializedPrefs;
+  if (prefs == null) {
+    throw StateError('SharedPreferences not ready. Call initializeDependencies() first.');
+  }
+  return prefs;
 });
 
 // Unified meal service provider
@@ -70,8 +76,7 @@ final syncServiceProvider = Provider<SyncService>((ref) {
 // Initialize all dependencies asynchronously
 Future<void> initializeDependencies() async {
   try {
-    // Initialize SharedPreferences and store reference if needed
-    await SharedPreferences.getInstance();
+    _initializedPrefs = await SharedPreferences.getInstance();
 
     // Initialize the unified meal service
     final mealService = UnifiedMealService();

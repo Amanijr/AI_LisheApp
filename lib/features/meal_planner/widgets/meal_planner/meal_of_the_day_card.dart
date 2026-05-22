@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/meal.dart';
 import '../../providers/rating_provider.dart';
 import '../../../../core/common/widgets/rating_stars_widget.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_radius.dart';
+import '../../../../core/constants/app_spacing.dart';
 
 class MealOfTheDayCard extends ConsumerWidget {
   final Meal? meal;
@@ -63,8 +66,8 @@ class MealOfTheDayCard extends ConsumerWidget {
                 vertical: 12.0,
               ),
               decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.primaryContainer,
+                borderRadius: AppRadius.smAll,
               ),
               child: Row(
                 children: [
@@ -79,8 +82,8 @@ class MealOfTheDayCard extends ConsumerWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.green.shade700,
-                              borderRadius: BorderRadius.circular(12),
+                              color: AppColors.primary,
+                              borderRadius: AppRadius.pillAll,
                             ),
                             child: Text(
                               mealType!.capitalize(),
@@ -141,20 +144,20 @@ class MealOfTheDayCard extends ConsumerWidget {
             color: Colors.transparent,
             child: InkWell(
               onTap: onTap,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppRadius.mdAll,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   // Background image
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: AppRadius.mdAll,
                     child: _buildMealImage(),
                   ),
 
                   // Gradient overlay for better text visibility
                   Container(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: AppRadius.mdAll,
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.center,

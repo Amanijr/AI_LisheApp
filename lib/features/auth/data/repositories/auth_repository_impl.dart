@@ -3,6 +3,7 @@ import '../../domain/entities/user.dart';
 import '../datasources/auth_local_datasource.dart';
 import '../datasources/auth_remote_datasource.dart';
 import '../models/user_model.dart';
+import '../models/user_model_mapper.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remoteDataSource;
@@ -26,12 +27,14 @@ class AuthRepositoryImpl implements AuthRepository {
       'fullName': fullName,
       'email': email,
       'phoneNumber': phoneNumber,
-      'dateOfBirth': dateOfBirth.toIso8601String(),
+      'dateOfBirth': dateOfBirth.toIso8601String().substring(0, 10),
       'gender': gender,
       'password': password,
     });
 
-    final user = UserModel.fromJson(response['user']).toEntity();
+    final user = UserModelMapper.fromUserDto(
+      Map<String, dynamic>.from(response['user'] as Map),
+    ).toEntity();
     final token = response['token'] as String;
     final refreshToken = response['refresh_token'] as String?;
 
@@ -51,7 +54,9 @@ class AuthRepositoryImpl implements AuthRepository {
   }) async {
     final response = await remoteDataSource.login(email, password);
 
-    final user = UserModel.fromJson(response['user']).toEntity();
+    final user = UserModelMapper.fromUserDto(
+      Map<String, dynamic>.from(response['user'] as Map),
+    ).toEntity();
     final token = response['token'] as String;
     final refreshToken = response['refresh_token'] as String?;
 
@@ -83,7 +88,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
     try {
       final remoteUser = await remoteDataSource.getProfile();
-      final userModel = UserModel.fromJson(remoteUser);
+      final userModel = UserModelMapper.fromUserDto(remoteUser);
       await localDataSource.saveUser(userModel);
       return userModel.toEntity();
     } catch (_) {
@@ -103,8 +108,15 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> updateUserProfile(User user) async {
+    final payload = <String, dynamic>{
+      'fullName': user.fullName,
+      if (user.phoneNumber != null && user.phoneNumber!.isNotEmpty)
+        'phoneNumber': user.phoneNumber,
+      if (user.gender.isNotEmpty) 'gender': user.gender,
+      if (user.cohort != null && user.cohort!.isNotEmpty) 'cohort': user.cohort,
+    };
+    await remoteDataSource.updateProfile(payload);
     final userModel = UserModel.fromEntity(user);
-    await remoteDataSource.updateProfile(userModel.toJson());
     await localDataSource.saveUser(userModel);
   }
 

@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/api_error.dart';
+import '../../../../core/network/request_validators.dart';
 import '../../../../core/services/local_storage_service.dart';
+import '../../../../core/utils/cache_utils.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/network/api_client_provider.dart';
 import '../../data/datasources/auth_local_datasource.dart';
@@ -58,6 +61,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String email,
     required String password,
   }) async {
+    final emailError = RequestValidators.email(email);
+    if (emailError != null) {
+      state = state.copyWith(errorMessage: emailError);
+      return false;
+    }
+
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final user = await _repository.login(email: email, password: password);
@@ -114,24 +123,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(user: user);
   }
 
+  Future<void> persistProfile(User user) async {
+    await _repository.updateUserProfile(user);
+    state = state.copyWith(user: user);
+    await _localStorage.saveCurrentUser(user);
+  }
+
   Future<void> logout() async {
+    final userId = state.user?.id;
     await _repository.logout();
+    if (userId != null) {
+      ProviderCache.invalidateUserRelated(userId);
+    }
+    CacheUtils.invalidateAll();
     state = const AuthState();
   }
 
-  String _friendlyError(Object e) {
-    final msg = e.toString().toLowerCase();
-    if (msg.contains('invalid credentials') || msg.contains('401')) {
-      return 'Barua pepe au nywila si sahihi';
-    }
-    if (msg.contains('already exists') || msg.contains('409')) {
-      return 'Barua pepe hii tayari imesajiliwa';
-    }
-    if (msg.contains('network') || msg.contains('connection')) {
-      return 'Hakuna muunganiko wa mtandao';
-    }
-    return 'Hitilafu imetokea. Jaribu tena';
-  }
+  String _friendlyError(Object e) => ApiErrorMapper.toUserMessage(e);
 }
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {

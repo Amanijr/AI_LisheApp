@@ -165,14 +165,7 @@ class MealPlannerController {
   }
 
   Future<void> _loadHealthMetrics() async {
-    // Load health metrics from health tracking service
-    _healthMetrics = {
-      'weight': 70.0,
-      'height': 175.0,
-      'activityLevel': 'moderate',
-      'sleepHours': 7.5,
-      'stressLevel': 'low',
-    };
+    _healthMetrics = {};
   }
 
   Future<List<Meal>> getPersonalizedRecommendations() async {

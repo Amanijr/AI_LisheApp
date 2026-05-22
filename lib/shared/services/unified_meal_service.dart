@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/cache_service.dart';
+import 'live_meal_planner_mapper.dart';
 
 /// Unified service for meal data management across the app
 class UnifiedMealService {
@@ -72,67 +73,23 @@ class UnifiedMealService {
       return _mealCache[dateKey]!;
     }
 
-    // Generate mock data for the date
-    final meals = await _generateMealsForDate(date);
-
-    // Cache the data in both memory and persistent cache
-    _mealCache[dateKey] = meals;
-    await _cacheService.cacheMealData(dateKey, meals);
-    await _cacheMealsForDate(dateKey, meals); // Legacy cache for compatibility
-
-    return meals;
+    // Legacy path: return empty slots (live data comes from [unifiedMealsForDateProvider]).
+    return _emptyPeriodSlots();
   }
 
-  /// Generate mock meals for a specific date
-  Future<List<Map<String, dynamic>>> _generateMealsForDate(
-      DateTime date) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 300));
-
-    return [
-      {
-        'name': 'Breakfast',
-        'calories': '350',
-        'images': [
-          'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&q=80'
-        ],
-        'isLogged': false,
-        'hasPlanned': true,
-        'loggedMeals': [],
-      },
-      {
-        'name': 'Lunch',
-        'calories': '550',
-        'images': [
-          'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=500&q=80'
-        ],
-        'isLogged': true,
-        'hasPlanned': true,
-        'loggedMeals': [
-          {'name': 'Rice and Beans', 'calories': 280}
-        ],
-      },
-      {
-        'name': 'Dinner',
-        'calories': '650',
-        'images': [
-          'https://images.unsplash.com/photo-1467223198725-22d158293852?w=500&q=80'
-        ],
-        'isLogged': false,
-        'hasPlanned': false,
-        'loggedMeals': [],
-      },
-      {
-        'name': 'Snack',
-        'calories': '200',
-        'images': [
-          'https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=500&q=80'
-        ],
-        'isLogged': false,
-        'hasPlanned': false,
-        'loggedMeals': [],
-      },
-    ];
+  List<Map<String, dynamic>> _emptyPeriodSlots() {
+    return ['Breakfast', 'Lunch', 'Dinner', 'Snack']
+        .map(
+          (name) => {
+            'name': name,
+            'calories': '0',
+            'images': <String>[],
+            'isLogged': false,
+            'hasPlanned': false,
+            'loggedMeals': <Map<String, dynamic>>[],
+          },
+        )
+        .toList();
   }
 
   /// Cache meals for a specific date
@@ -213,11 +170,9 @@ final unifiedMealServiceProvider = Provider<UnifiedMealService>((ref) {
   return UnifiedMealService();
 });
 
-// Provider for meals for a specific date
+// Provider for meals for a specific date (live API-backed).
 final unifiedMealsForDateProvider =
     FutureProvider.family<List<Map<String, dynamic>>, DateTime>(
         (ref, date) async {
-  final service = ref.watch(unifiedMealServiceProvider);
-  await service.initialize();
-  return service.getMealsForDate(date);
+  return LiveMealPlannerMapper(ref).getMealsForDate(date);
 });

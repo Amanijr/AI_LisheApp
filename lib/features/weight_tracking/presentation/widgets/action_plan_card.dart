@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_radius.dart';
+import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/widgets/app_card.dart';
 
 class ActionPlanCard extends StatelessWidget {
   final double currentWeight;
@@ -22,96 +25,124 @@ class ActionPlanCard extends StatelessWidget {
     final isGain = difference > 0;
     final weeks = difference.abs() / 0.5;
     final goalDate = DateTime.now().add(Duration(days: (weeks * 7).round()));
+    final progressValue = targetWeight > 0
+        ? (currentWeight / targetWeight).clamp(0.0, 1.0)
+        : 0.0;
 
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(16.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return AppCard(
+      elevation: 0,
+      padding: EdgeInsets.all(AppSpacing.xl.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.track_changes_rounded,
+                color: AppColors.primary,
+                size: 22.sp,
+              ),
+              SizedBox(width: AppSpacing.sm.w),
+              Text(
+                'Mpango wa Kufikia Lengo',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
+          ),
+          SizedBox(height: AppSpacing.lg.h),
+          Container(
+            padding: EdgeInsets.all(AppSpacing.lg.w),
+            decoration: BoxDecoration(
+              color: AppColors.primaryContainer,
+              borderRadius: AppRadius.mdAll,
+            ),
+            child: Column(
               children: [
-                Icon(
-                  Icons.track_changes,
-                  color: AppColors.primary,
-                  size: 20.sp,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Lengo: ${targetWeight.toStringAsFixed(1)} kg',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                    Text(
+                      isGain ? 'Ongeza uzito' : 'Punguza uzito',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: isGain ? AppColors.secondary : AppColors.success,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ],
                 ),
-                SizedBox(width: 8.w),
-                Text(
-                  'Mpango wa Kufikia Lengo',
-                  style: Theme.of(context).textTheme.titleMedium,
+                SizedBox(height: AppSpacing.md.h),
+                ClipRRect(
+                  borderRadius: AppRadius.mdAll,
+                  child: LinearProgressIndicator(
+                    value: progressValue,
+                    minHeight: 8.h,
+                    backgroundColor: AppColors.border,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      isGain ? AppColors.secondary : AppColors.success,
+                    ),
+                  ),
+                ),
+                SizedBox(height: AppSpacing.md.h),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_today_rounded,
+                      size: 16.sp,
+                      color: AppColors.textSecondary,
+                    ),
+                    SizedBox(width: AppSpacing.sm.w),
+                    Expanded(
+                      child: Text(
+                        'Tarehe ya kukadiriwa: ${goalDate.day}/${goalDate.month}/${goalDate.year}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            SizedBox(height: 12.h),
-            Container(
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.05),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Column(
+          ),
+          SizedBox(height: AppSpacing.lg.h),
+          Text(
+            'Hatua za Kufuata:',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          SizedBox(height: AppSpacing.sm.h),
+          ..._getActionSteps(isGain).map(
+            (step) => Padding(
+              padding: EdgeInsets.only(bottom: AppSpacing.sm.h),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Lengo: ${targetWeight.toStringAsFixed(1)} kg',
-                        style: TextStyle(fontWeight: FontWeight.w500),
-                      ),
-                      Text(
-                        isGain ? 'Ongeza uzito' : 'Punguza uzito',
-                        style: TextStyle(
-                          color: isGain ? Colors.blue : AppColors.success,
-                        ),
-                      ),
-                    ],
+                  Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 18.sp,
+                    color: AppColors.primary,
                   ),
-                  SizedBox(height: 8.h),
-                  LinearProgressIndicator(
-                    value: currentWeight / targetWeight,
-                    backgroundColor: Colors.grey.shade200,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      isGain ? Colors.blue : AppColors.success,
+                  SizedBox(width: AppSpacing.sm.w),
+                  Expanded(
+                    child: Text(
+                      step,
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
-                  ),
-                  SizedBox(height: 12.h),
-                  Row(
-                    children: [
-                      Icon(Icons.calendar_today, size: 16.sp),
-                      SizedBox(width: 8.w),
-                      Text(
-                        'Tarehe ya kukadiriwa: ${goalDate.day}/${goalDate.month}/${goalDate.year}',
-                      ),
-                    ],
                   ),
                 ],
               ),
             ),
-            SizedBox(height: 12.h),
-            Text(
-              'Hatua za Kufuata:',
-              style: TextStyle(fontWeight: FontWeight.w500),
-            ),
-            SizedBox(height: 8.h),
-            ..._getActionSteps(isGain).map((step) => Padding(
-                  padding: EdgeInsets.only(bottom: 6.h),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline,
-                        size: 16.sp,
-                        color: AppColors.primary,
-                      ),
-                      SizedBox(width: 8.w),
-                      Expanded(
-                          child: Text(step, style: TextStyle(fontSize: 13.sp))),
-                    ],
-                  ),
-                )),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

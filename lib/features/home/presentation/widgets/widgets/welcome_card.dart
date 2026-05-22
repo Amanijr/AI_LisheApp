@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lishe_app/features/auth/domain/entities/user.dart' show User;
-import 'package:lishe_app/core/constants/app_colors.dart';
-import 'package:lishe_app/core/router/routes.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/constants/app_radius.dart';
+import '../../../../../core/constants/app_spacing.dart';
+import '../../../../../core/router/routes.dart';
+import '../../../../auth/domain/entities/user.dart';
 
 class WelcomeCard extends StatelessWidget {
   final User? user;
@@ -12,74 +14,74 @@ class WelcomeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final parts = user?.fullName.split(' ') ?? [];
+    final firstName = parts.isNotEmpty && parts.first.isNotEmpty
+        ? parts.first
+        : 'Mpendwa';
+
     return Container(
-      padding: EdgeInsets.all(20.w),
+      padding: EdgeInsets.all(AppSpacing.xxl.w),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primary,
-            AppColors.primaryLight,
-          ],
+        gradient: const LinearGradient(
+          colors: AppColors.primaryGradient,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: [AppColors.cardShadow],
+        borderRadius: AppRadius.lgAll,
+        boxShadow: AppColors.softShadow(elevation: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(
-                'Habari, ${user?.fullName.split(' ').first ?? 'Mpendwa'}!',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'Habari, $firstName!',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: AppColors.textOnPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
               ),
-              const Spacer(),
               if (user?.cohort != null)
                 Container(
                   padding: EdgeInsets.symmetric(
-                    horizontal: 12.w,
-                    vertical: 6.h,
+                    horizontal: AppSpacing.md.w,
+                    vertical: AppSpacing.xs.h,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(20.r),
+                    color: Colors.white.withValues(alpha: 0.22),
+                    borderRadius: AppRadius.pillAll,
                   ),
                   child: Text(
                     _getCohortDisplayName(user!.cohort!),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.sp,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.textOnPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
                 ),
             ],
           ),
-          SizedBox(height: 8.h),
+          SizedBox(height: AppSpacing.sm.h),
           Text(
             'Je, umekula leo? Weka milo yako ili kufuatilia lishe bora.',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.9),
-              fontSize: 14.sp,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textOnPrimary.withValues(alpha: 0.92),
+                ),
           ),
-          SizedBox(height: 16.h),
-          ElevatedButton(
-            onPressed: () {
-              context.push(Routes.mealLogging);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
+          SizedBox(height: AppSpacing.lg.h),
+          FilledButton(
+            onPressed: () => context.push(Routes.mealLogging),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.surface,
               foregroundColor: AppColors.primary,
               padding: EdgeInsets.symmetric(
-                horizontal: 20.w,
-                vertical: 12.h,
+                horizontal: AppSpacing.xxl.w,
+                vertical: AppSpacing.md.h,
               ),
+              shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
             ),
             child: const Text('Weka Mlo'),
           ),

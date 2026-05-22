@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/constants/app_animations.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_radius.dart';
+import '../../../../core/constants/app_spacing.dart';
 
 class HouseholdUnitPicker extends StatelessWidget {
   final String unit;
@@ -15,13 +17,25 @@ class HouseholdUnitPicker extends StatelessWidget {
     required this.onChanged,
   });
 
+  static const List<double> _quickAmounts = [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0,
+    4.0,
+    5.0,
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(AppDimensions.paddingMedium),
+      padding: EdgeInsets.all(AppSpacing.lg.w),
       decoration: BoxDecoration(
+        color: AppColors.surface,
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+        borderRadius: AppRadius.mdAll,
       ),
       child: Column(
         children: [
@@ -31,55 +45,83 @@ class HouseholdUnitPicker extends StatelessWidget {
               Text(
                 '$value $unit',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
               ),
               Row(
                 children: [
                   _QuantityButton(
-                    icon: Icons.remove,
+                    icon: Icons.remove_rounded,
                     onPressed: () {
-                      if (value > 0.5) {
-                        onChanged(value - 0.5);
-                      }
+                      if (value > 0.5) onChanged(value - 0.5);
                     },
                   ),
-                  SizedBox(width: 8.w),
+                  SizedBox(width: AppSpacing.sm.w),
                   _QuantityButton(
-                    icon: Icons.add,
-                    onPressed: () {
-                      onChanged(value + 0.5);
-                    },
+                    icon: Icons.add_rounded,
+                    onPressed: () => onChanged(value + 0.5),
                   ),
                 ],
               ),
             ],
           ),
-          SizedBox(height: 8.h),
-          Slider(
-            value: value,
-            min: 0.5,
-            max: 10.0,
-            divisions: 19,
-            label: '$value $unit',
-            onChanged: onChanged,
-            activeColor: AppColors.primary,
+          SizedBox(height: AppSpacing.md.h),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              activeTrackColor: AppColors.primary,
+              thumbColor: AppColors.primary,
+              overlayColor: AppColors.primary.withValues(alpha: 0.12),
+            ),
+            child: Slider(
+              value: value,
+              min: 0.5,
+              max: 10.0,
+              divisions: 19,
+              label: '$value $unit',
+              onChanged: onChanged,
+            ),
           ),
-          SizedBox(height: 8.h),
+          SizedBox(height: AppSpacing.sm.h),
           Wrap(
-            spacing: 8.w,
-            runSpacing: 8.h,
-            children: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0].map((q) {
+            spacing: AppSpacing.sm.w,
+            runSpacing: AppSpacing.sm.h,
+            children: _quickAmounts.map((q) {
               final isSelected = value == q;
-              return ChoiceChip(
-                label: Text('$q'),
-                selected: isSelected,
-                onSelected: (_) => onChanged(q),
-                selectedColor: AppColors.primary.withOpacity(0.1),
-                labelStyle: TextStyle(
-                  color: isSelected ? AppColors.primary : null,
-                  fontWeight: isSelected ? FontWeight.w600 : null,
+              return Material(
+                color: isSelected
+                    ? AppColors.primaryContainer
+                    : AppColors.surface,
+                borderRadius: AppRadius.pillAll,
+                child: InkWell(
+                  onTap: () => onChanged(q),
+                  borderRadius: AppRadius.pillAll,
+                  child: AnimatedContainer(
+                    duration: AppAnimations.fast,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md.w,
+                      vertical: AppSpacing.xs.h,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: AppRadius.pillAll,
+                      border: Border.all(
+                        color: isSelected
+                            ? AppColors.primary
+                            : AppColors.border,
+                      ),
+                    ),
+                    child: Text(
+                      '$q',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: isSelected
+                                ? AppColors.onPrimaryContainer
+                                : AppColors.textSecondary,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                    ),
+                  ),
                 ),
               );
             }).toList(),
@@ -101,17 +143,16 @@ class _QuantityButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.primary.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusSmall),
-      ),
-      child: IconButton(
-        icon: Icon(icon, color: AppColors.primary),
-        onPressed: onPressed,
-        constraints: BoxConstraints(
-          minWidth: 40.w,
-          minHeight: 40.h,
+    return Material(
+      color: AppColors.primaryContainer,
+      borderRadius: AppRadius.smAll,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: AppRadius.smAll,
+        child: SizedBox(
+          width: 44.w,
+          height: 44.w,
+          child: Icon(icon, color: AppColors.primary, size: 22.sp),
         ),
       ),
     );

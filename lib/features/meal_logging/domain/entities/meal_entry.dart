@@ -11,6 +11,8 @@ class MealEntry extends Equatable {
   final String unit;
   final DateTime loggedAt;
   final bool synced;
+  final String? foodNameSw;
+  final double? kcal;
 
   const MealEntry({
     required this.id,
@@ -21,6 +23,8 @@ class MealEntry extends Equatable {
     required this.unit,
     required this.loggedAt,
     this.synced = false,
+    this.foodNameSw,
+    this.kcal,
   });
 
   @override

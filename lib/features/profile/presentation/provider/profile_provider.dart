@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/timeout_utils.dart';
 import '../../../../core/utils/cache_utils.dart';
 import '../../domain/entities/user_profile.dart';
@@ -122,6 +123,8 @@ class ProfileFormNotifier extends StateNotifier<ProfileFormState> {
   }
 
   Future<bool> submit() async {
+    if (state.isLoading) return false;
+
     final authState = _ref.read(authNotifierProvider);
     final currentUser = authState.user;
     if (currentUser == null) {
@@ -132,19 +135,14 @@ class ProfileFormNotifier extends StateNotifier<ProfileFormState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
-      // Simulate profile update (no database in simplified setup)
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      // Update auth state directly
       final updatedUser = currentUser.copyWith(
         fullName: state.fullName,
-        email: state.email,
         phoneNumber: state.phoneNumber,
         height: state.height,
         targetWeight: state.targetWeight,
       );
 
-      _ref.read(authNotifierProvider.notifier).updateUser(updatedUser);
+      await _ref.read(authNotifierProvider.notifier).persistProfile(updatedUser);
 
       // Invalidate cache and provider to refresh data
       CacheUtils.invalidate('profile_${currentUser.id}');
@@ -155,7 +153,7 @@ class ProfileFormNotifier extends StateNotifier<ProfileFormState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: e.toString(),
+        errorMessage: ApiErrorMapper.toUserMessage(e),
       );
       return false;
     }

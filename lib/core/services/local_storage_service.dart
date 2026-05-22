@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../di/injection_container.dart';
 import '../../features/auth/domain/entities/user.dart';
 
 class LocalStorageService {
@@ -13,19 +14,27 @@ class LocalStorageService {
   LocalStorageService(this._prefs);
 
   Future<void> saveAuthToken(String token) async {
-    await _prefs.setString(_keyAuthToken, token);
+    final normalized = token.trim();
+    if (normalized.isEmpty) return;
+    await _prefs.setString(_keyAuthToken, normalized);
   }
 
   Future<String?> getAuthToken() async {
-    return _prefs.getString(_keyAuthToken);
+    final token = _prefs.getString(_keyAuthToken);
+    if (token == null || token.trim().isEmpty) return null;
+    return token.trim();
   }
 
   Future<void> saveRefreshToken(String token) async {
-    await _prefs.setString(_keyRefreshToken, token);
+    final normalized = token.trim();
+    if (normalized.isEmpty) return;
+    await _prefs.setString(_keyRefreshToken, normalized);
   }
 
   Future<String?> getRefreshToken() async {
-    return _prefs.getString(_keyRefreshToken);
+    final token = _prefs.getString(_keyRefreshToken);
+    if (token == null || token.trim().isEmpty) return null;
+    return token.trim();
   }
 
   Future<void> saveCurrentUser(User user) async {
@@ -75,5 +84,5 @@ class LocalStorageService {
 }
 
 final localStorageServiceProvider = Provider<LocalStorageService>((ref) {
-  throw UnimplementedError('Must be overridden in main');
+  return LocalStorageService(ref.watch(sharedPreferencesProvider));
 });

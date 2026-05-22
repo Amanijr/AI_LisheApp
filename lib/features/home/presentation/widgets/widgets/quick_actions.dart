@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lishe_app/core/constants/app_colors.dart';
-import 'package:lishe_app/core/router/routes.dart';
+import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/constants/app_radius.dart';
+import '../../../../../core/constants/app_spacing.dart';
+import '../../../../../core/router/routes.dart';
+import '../../../../../core/widgets/section_header.dart';
 
 class QuickActions extends StatelessWidget {
   const QuickActions({super.key});
@@ -12,40 +15,36 @@ class QuickActions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Vitendo vya Haraka',
-          style: Theme.of(context).textTheme.titleLarge,
+        const SectionHeader(
+          title: 'Vitendo vya Haraka',
+          padding: EdgeInsets.zero,
         ),
-        SizedBox(height: 12.h),
+        SizedBox(height: AppSpacing.md.h),
         Row(
           children: [
             Expanded(
               child: _QuickActionCard(
-                icon: Icons.camera_alt,
+                icon: Icons.camera_alt_rounded,
                 label: 'Changanua\nMlo',
-                color: AppColors.info,
-                onTap: () {
-                  context.push(Routes.plateAnalysis);
-                },
-              ),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: _QuickActionCard(
-                icon: Icons.chat,
-                label: 'Muulize\nMsaidizi',
                 color: AppColors.secondary,
-                onTap: () {
-                  context.push(Routes.chat);
-                },
+                onTap: () => context.push(Routes.plateAnalysis),
               ),
             ),
-            SizedBox(width: 12.w),
+            SizedBox(width: AppSpacing.md.w),
             Expanded(
               child: _QuickActionCard(
-                icon: Icons.favorite,
+                icon: Icons.chat_bubble_outline_rounded,
+                label: 'Muulize\nMsaidizi',
+                color: AppColors.primary,
+                onTap: () => context.push(Routes.chat),
+              ),
+            ),
+            SizedBox(width: AppSpacing.md.w),
+            Expanded(
+              child: _QuickActionCard(
+                icon: Icons.favorite_rounded,
                 label: 'Afya\nBora',
-                color: AppColors.success,
+                color: AppColors.accent,
                 onTap: () {},
               ),
             ),
@@ -71,33 +70,39 @@ class _QuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16.r),
-      ),
+    return Material(
+      color: AppColors.surface,
+      borderRadius: AppRadius.mdAll,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16.r),
-        child: Padding(
-          padding: EdgeInsets.all(12.w),
+        borderRadius: AppRadius.mdAll,
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            vertical: AppSpacing.lg.h,
+            horizontal: AppSpacing.sm.w,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.mdAll,
+            border: Border.all(color: AppColors.border),
+          ),
           child: Column(
             children: [
               Container(
-                padding: EdgeInsets.all(10.w),
+                padding: EdgeInsets.all(AppSpacing.md.w),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, color: color, size: 24.sp),
               ),
-              SizedBox(height: 8.h),
+              SizedBox(height: AppSpacing.sm.h),
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                    ),
               ),
             ],
           ),

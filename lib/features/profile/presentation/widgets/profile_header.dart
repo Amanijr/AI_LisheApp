@@ -2,7 +2,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_radius.dart';
+import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/widgets/app_card.dart';
 
 class ProfileHeader extends StatelessWidget {
   final String name;
@@ -22,67 +24,90 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(AppDimensions.paddingLarge),
-        child: Column(
-          children: [
-            GestureDetector(
-              onTap: onImageTap,
-              child: CircleAvatar(
-                radius: 50.r,
-                backgroundColor: AppColors.primary.withOpacity(0.1),
-                backgroundImage: imageUrl != null
-                    ? CachedNetworkImageProvider(imageUrl!)
-                    : null,
-                child: imageUrl == null
-                    ? Icon(
-                        Icons.person,
-                        size: 50.sp,
-                        color: AppColors.primary,
-                      )
-                    : null,
-              ),
-            ),
-            SizedBox(height: 16.h),
-            Text(
-              name,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+    return AppCard(
+      elevation: 0,
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.xl.w,
+        vertical: AppSpacing.xxl.h,
+      ),
+      child: Column(
+        children: [
+          GestureDetector(
+            onTap: onImageTap,
+            child: Stack(
+              alignment: Alignment.bottomRight,
+              children: [
+                CircleAvatar(
+                  radius: 52.r,
+                  backgroundColor: AppColors.primaryContainer,
+                  backgroundImage: imageUrl != null
+                      ? CachedNetworkImageProvider(imageUrl!)
+                      : null,
+                  child: imageUrl == null
+                      ? Icon(
+                          Icons.person_rounded,
+                          size: 52.sp,
+                          color: AppColors.primary,
+                        )
+                      : null,
+                ),
+                if (onImageTap != null)
+                  Container(
+                    padding: EdgeInsets.all(AppSpacing.xs.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.surface,
+                        width: 2,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.camera_alt_rounded,
+                      size: 16.sp,
+                      color: Colors.white,
+                    ),
                   ),
-              textAlign: TextAlign.center,
+              ],
             ),
-            SizedBox(height: 4.h),
-            Text(
-              email,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14.sp,
+          ),
+          SizedBox(height: AppSpacing.lg.h),
+          Text(
+            name,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: AppSpacing.xs.h),
+          Text(
+            email,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+            textAlign: TextAlign.center,
+          ),
+          if (cohort != null && cohort!.isNotEmpty) ...[
+            SizedBox(height: AppSpacing.md.h),
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg.w,
+                vertical: AppSpacing.xs.h,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.primaryContainer,
+                borderRadius: AppRadius.pillAll,
+              ),
+              child: Text(
+                cohort!,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: AppColors.onPrimaryContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
             ),
-            if (cohort != null) ...[
-              SizedBox(height: 12.h),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppDimensions.paddingMedium,
-                  vertical: AppDimensions.paddingSmall,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  cohort!,
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }

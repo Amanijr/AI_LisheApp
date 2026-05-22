@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_animations.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_radius.dart';
+import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/theme/lishe_theme_extension.dart';
 
 class BottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -9,63 +14,57 @@ class BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.bottomCenter,
-      children: [
-        // Bottom navigation bar
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 10,
-                offset: const Offset(0, -5),
-              ),
-            ],
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-            ),
-          ),
-          height: 75,
+    final ext = context.lisheTheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: ext.navBarBackground,
+        borderRadius: AppRadius.bottomNav,
+        boxShadow: ext.cardShadow,
+        border: Border(
+          top: BorderSide(color: AppColors.border.withValues(alpha: 0.6)),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 68,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              // Left side navigation items
               _buildNavItem(context, 0, Icons.home_rounded, 'Home', '/home'),
               _buildNavItem(
                 context,
-                2,
+                1,
                 Icons.restaurant_menu_rounded,
                 'Meals',
-                '/meals',
+                '/meal-logging',
               ),
               _buildNavItem(
                 context,
-                3, // Adjusted index for community
-                Icons.group_rounded,
-                'Community',
-                '/community', // Adjusted path for community,
+                2,
+                Icons.chat_bubble_outline_rounded,
+                'Chat',
+                '/chat',
               ),
               _buildNavItem(
                 context,
-                1,
+                3,
                 Icons.show_chart_rounded,
                 'Progress',
-                '/progress-tracker',
+                '/weight-progress',
               ),
               _buildNavItem(
                 context,
                 4,
-                Icons.health_and_safety_rounded,
-                'Health',
-                '/nutrition-facts',
+                Icons.person_outline_rounded,
+                'Profile',
+                '/profile',
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -77,46 +76,40 @@ class BottomNavBar extends StatelessWidget {
     String path,
   ) {
     final isSelected = currentIndex == index;
-    return InkWell(
-      onTap: () {
-        // Use the callback if provided, otherwise use direct navigation
-        if (onTabTapped != null) {
-          onTabTapped!(index);
-        } else if (currentIndex != index) {
-          // Only navigate if we're not already on this tab
-          context.go(path);
-        }
-      },
-      customBorder: const CircleBorder(),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? Theme.of(context).primaryColor.withOpacity(0.1)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? Theme.of(context).primaryColor : Colors.grey,
-              size: index == 3 ? 26 : 24, // Slightly larger icon for nutrition
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize:
-                    index == 3 ? 13 : 12, // Slightly larger text for nutrition
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color:
-                    isSelected ? Theme.of(context).primaryColor : Colors.grey,
+    final scheme = Theme.of(context).colorScheme;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          if (onTabTapped != null) {
+            onTabTapped!(index);
+          } else if (currentIndex != index) {
+            context.go(path);
+          }
+        },
+        borderRadius: AppRadius.mdAll,
+        child: AnimatedContainer(
+          duration: AppAnimations.fast,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                color: isSelected ? scheme.primary : AppColors.textTertiary,
+                size: index == 3 ? 26 : 24,
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: index == 3 ? 11 : 10,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                      color: isSelected ? scheme.primary : AppColors.textTertiary,
+                    ),
+              ),
+            ],
+          ),
         ),
       ),
     );

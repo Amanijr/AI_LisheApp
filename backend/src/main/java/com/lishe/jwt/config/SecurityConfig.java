@@ -1,5 +1,6 @@
 package com.lishe.jwt.config;
 
+import com.lishe.nutrition.config.NutritionAnalyzeRateLimitFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,6 +25,7 @@ public class SecurityConfig {
 
     private final AuthenticationProvider authenticationProvider;
     private final JwtFilter jwtAuthenticationFilter;
+    private final NutritionAnalyzeRateLimitFilter nutritionAnalyzeRateLimitFilter;
 
     private static final String[] SWAGGER_WHITELIST = {
             "/swagger-ui.html",
@@ -69,7 +71,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider)
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(nutritionAnalyzeRateLimitFilter, JwtFilter.class);
 
         return http.build();
     }

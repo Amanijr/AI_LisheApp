@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/ai_remote_datasource.dart';
 import '../../../../core/network/api_client_provider.dart';
+import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/timeout_utils.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
@@ -86,6 +87,8 @@ class GeneratePlanNotifier extends StateNotifier<GeneratePlanState> {
   GeneratePlanNotifier(this._ref) : super(const GeneratePlanState());
 
   Future<void> generate() async {
+    if (state.isGenerating) return;
+
     final auth = _ref.read(authNotifierProvider);
     if (auth.user == null) {
       state = state.copyWith(errorMessage: 'User not logged in');
@@ -103,7 +106,7 @@ class GeneratePlanNotifier extends StateNotifier<GeneratePlanState> {
     } catch (e) {
       state = state.copyWith(
         isGenerating: false,
-        errorMessage: 'Imeshindwa kutengeneza mpango. Tafadhali jaribu tena.',
+        errorMessage: ApiErrorMapper.toUserMessage(e),
       );
     }
   }

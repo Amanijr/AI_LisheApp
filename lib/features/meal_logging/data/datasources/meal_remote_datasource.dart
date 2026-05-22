@@ -1,12 +1,13 @@
 import 'package:dio/dio.dart';
 import '../../../../core/network/api_endpoints.dart';
+import '../../domain/entities/meal_entry.dart';
 import '../models/food_item_model.dart';
 import '../models/meal_log_model.dart';
 
 abstract class MealRemoteDataSource {
   Future<List<FoodItemModel>> searchFoods({String? q, String? category});
   Future<MealLogModel> logMeal(Map<String, dynamic> data);
-  Future<List<MealLogModel>> getMeals({String? date});
+  Future<List<MealEntry>> getMeals({String? date});
   Future<MealLogModel> updateMeal(String id, Map<String, dynamic> data);
   Future<void> deleteMeal(String id);
   Future<Map<String, double>> getDailySummary({String? date});
@@ -37,13 +38,14 @@ class MealRemoteDataSourceImpl implements MealRemoteDataSource {
   }
 
   @override
-  Future<List<MealLogModel>> getMeals({String? date}) async {
+  Future<List<MealEntry>> getMeals({String? date}) async {
     final params = date != null ? {'date': date} : null;
     final response = await dio.get(ApiEndpoints.meals, queryParameters: params);
     final List<dynamic> items = response.data['data'] as List<dynamic>;
-    return items
-        .map((json) => MealLogModel.fromJson(json as Map<String, dynamic>))
-        .toList();
+    return items.map((raw) {
+      final json = raw as Map<String, dynamic>;
+      return MealLogModel.fromJson(json).toEntityFromApi(json);
+    }).toList();
   }
 
   @override

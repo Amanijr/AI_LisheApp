@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/theme/lishe_theme_extension.dart';
 import '../providers/chat_provider.dart';
 import '../widgets/chat_bubble.dart';
+import '../widgets/chat_empty_state.dart';
+import '../widgets/chat_input_bar.dart';
 import '../widgets/typing_indicator.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -22,7 +25,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    // No need to load history in simplified setup
+    _textController.addListener(() => setState(() {}));
   }
 
   @override
@@ -39,7 +42,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
           duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
+          curve: Curves.easeOutCubic,
         );
       }
     });
@@ -58,203 +61,100 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final chatState = ref.watch(chatNotifierProvider);
+    final ext = context.lisheTheme;
+
+    ref.listen<ChatState>(chatNotifierProvider, (previous, next) {
+      if (previous?.messages.length != next.messages.length ||
+          previous?.isLoading != next.isLoading) {
+        _scrollToBottom();
+      }
+      if (next.errorMessage != null &&
+          next.errorMessage != previous?.errorMessage) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(next.errorMessage!)),
+        );
+        ref.read(chatNotifierProvider.notifier).clearError();
+      }
+    });
+
+    final visibleMessages =
+        chatState.messages.where((m) => m.id != 'typing').toList();
 
     return Scaffold(
+      backgroundColor:
+          AppColors.adaptiveBackground(Theme.of(context).brightness),
       appBar: AppBar(
         title: Row(
           children: [
             Container(
-              width: 32.w,
-              height: 32.w,
+              width: 36.w,
+              height: 36.w,
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.1),
-                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: ext.primaryGradient),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
-                Icons.health_and_safety,
-                color: AppColors.primary,
-                size: 18.sp,
+                Icons.spa_rounded,
+                color: AppColors.textOnPrimary,
+                size: 20.sp,
               ),
             ),
-            SizedBox(width: 8.w),
+            SizedBox(width: AppSpacing.sm.w),
             const Text('Msaidizi wa Lishe'),
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: () {
-              // Show options
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert_rounded),
+            onSelected: (value) {
+              if (value == 'reset') {
+                ref.read(chatNotifierProvider.notifier).reset();
+              }
             },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'reset',
+                child: Text('Anza mazungumzo mapya'),
+              ),
+            ],
           ),
         ],
       ),
       body: Column(
         children: [
           Expanded(
-            child: chatState.messages.isEmpty
-                ? _buildEmptyState(context)
+            child: visibleMessages.isEmpty && !chatState.isLoading
+                ? ChatEmptyState(
+                    onSuggestionTap: (prompt) {
+                      ref.read(chatNotifierProvider.notifier).sendMessage(prompt);
+                      _scrollToBottom();
+                    },
+                  )
                 : ListView.builder(
                     controller: _scrollController,
-                    padding: EdgeInsets.all(AppDimensions.paddingMedium),
-                    itemCount: chatState.messages.length +
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg.w,
+                      vertical: AppSpacing.md.h,
+                    ),
+                    itemCount: visibleMessages.length +
                         (chatState.isLoading ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if (index == chatState.messages.length) {
+                      if (chatState.isLoading &&
+                          index == visibleMessages.length) {
                         return const TypingIndicator();
                       }
-                      final message = chatState.messages[index];
-                      return ChatBubble(message: message);
+                      return ChatBubble(message: visibleMessages[index]);
                     },
                   ),
           ),
-          _buildInputBar(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 80.w,
-            height: 80.w,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.chat_bubble_outline,
-              size: 40.sp,
-              color: AppColors.primary,
-            ),
-          ),
-          SizedBox(height: 16.h),
-          Text(
-            'Msaidizi wa Lishe AI',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            'Uliza swali lolote kuhusu lishe na afya',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          SizedBox(height: 24.h),
-          Wrap(
-            spacing: 8.w,
-            runSpacing: 8.h,
-            children: [
-              _SuggestionChip(
-                label: 'Lishe ya mama mjamzito',
-                onTap: () {
-                  ref
-                      .read(chatNotifierProvider.notifier)
-                      .sendMessage('Lishe ya mama mjamzito');
-                },
-              ),
-              _SuggestionChip(
-                label: 'Kupunguza uzito',
-                onTap: () {
-                  ref
-                      .read(chatNotifierProvider.notifier)
-                      .sendMessage('Jinsi ya kupunguza uzito');
-                },
-              ),
-              _SuggestionChip(
-                label: 'Lishe ya watoto',
-                onTap: () {
-                  ref
-                      .read(chatNotifierProvider.notifier)
-                      .sendMessage('Lishe bora kwa watoto');
-                },
-              ),
-              _SuggestionChip(
-                label: 'Vyakula vya kisukari',
-                onTap: () {
-                  ref
-                      .read(chatNotifierProvider.notifier)
-                      .sendMessage('Vyakula kwa mgonjwa wa kisukari');
-                },
-              ),
-            ],
+          ChatInputBar(
+            controller: _textController,
+            focusNode: _focusNode,
+            onSend: _handleSendMessage,
+            enabled: !chatState.isLoading,
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildInputBar(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(AppDimensions.paddingMedium),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            offset: const Offset(0, -2),
-            blurRadius: 4,
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _textController,
-              focusNode: _focusNode,
-              decoration: InputDecoration(
-                hintText: 'Andika swali lako...',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24.r),
-                  borderSide: BorderSide.none,
-                ),
-                filled: true,
-                fillColor: AppColors.background,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 12.h,
-                ),
-              ),
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _handleSendMessage(),
-            ),
-          ),
-          SizedBox(width: 8.w),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.send, color: Colors.white),
-              onPressed: _handleSendMessage,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SuggestionChip extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _SuggestionChip({
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionChip(
-      label: Text(label),
-      onPressed: onTap,
-      backgroundColor: AppColors.primary.withOpacity(0.1),
-      side: BorderSide.none,
     );
   }
 }

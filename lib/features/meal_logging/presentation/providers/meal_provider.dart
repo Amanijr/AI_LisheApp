@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/timeout_utils.dart';
 import '../../../../core/utils/cache_utils.dart';
 import '../../../../core/network/api_client_provider.dart';
@@ -59,7 +60,7 @@ final todayMealsProvider = FutureProvider<List<MealEntry>>((ref) async {
   final result = await ProviderCache.getOrFetch<List<MealEntry>>(
     cacheKey,
     () async => TimeoutUtils.withTimeoutAndFallbackNonNull<List<MealEntry>>(
-      remote.getMeals().then((models) => models.map((m) => m.toEntity()).toList()),
+      remote.getMeals(),
       timeout: const Duration(seconds: 15),
       fallback: [],
       operation: 'Load Today Meals',
@@ -158,6 +159,8 @@ class MealLoggingNotifier extends StateNotifier<MealLoggingState> {
   void reset() => state = const MealLoggingState();
 
   Future<bool> submit() async {
+    if (state.isSubmitting) return false;
+
     final authState = _ref.read(authNotifierProvider);
     final userId = authState.user?.id;
 
@@ -174,11 +177,13 @@ class MealLoggingNotifier extends StateNotifier<MealLoggingState> {
 
     try {
       final remote = _ref.read(mealRemoteDataSourceProvider);
+      final grams =
+          state.quantity * state.selectedFood!.standardServingSize;
       await remote.logMeal({
         'foodId': state.selectedFood!.id,
         'mealPeriod': state.selectedPeriod!.name,
-        'quantity': state.quantity * (state.selectedFood!.standardServingSize),
-        'unit': state.selectedFood!.servingUnit,
+        'quantity': grams,
+        'unit': 'g',
         'loggedAt': DateTime.now().toIso8601String(),
       });
 
@@ -201,16 +206,7 @@ class MealLoggingNotifier extends StateNotifier<MealLoggingState> {
     }
   }
 
-  String _friendlyError(Object e) {
-    final msg = e.toString().toLowerCase();
-    if (msg.contains('connection') || msg.contains('network')) {
-      return 'Hakuna mtandao';
-    }
-    if (msg.contains('401') || msg.contains('unauthorised')) {
-      return 'Tafadhali ingia tena';
-    }
-    return 'Hitilafu imetokea';
-  }
+  String _friendlyError(Object e) => ApiErrorMapper.toUserMessage(e);
 }
 
 final mealLoggingNotifierProvider =

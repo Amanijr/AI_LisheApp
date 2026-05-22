@@ -88,7 +88,9 @@ class NutrientSummaryModel {
         totalProtein: (json['total_protein'] as num?)?.toDouble() ?? 0.0,
         totalCarbs: (json['total_carbs'] as num?)?.toDouble() ?? 0.0,
         totalFat: (json['total_fat'] as num?)?.toDouble() ?? 0.0,
-        totalFiber: (json['total_fiber'] as num?)?.toDouble() ?? 0.0,
+        totalFiber: ((json['total_fiber'] ?? json['total_fibre']) as num?)
+                ?.toDouble() ??
+            0.0,
       );
 }
 
@@ -113,7 +115,7 @@ class PlateAnalysisModel {
 
   factory PlateAnalysisModel.fromJson(Map<String, dynamic> json) =>
       PlateAnalysisModel(
-        analysisId: json['analysis_id'] as String? ?? '',
+        analysisId: json['analysis_id']?.toString() ?? '',
         identifiedFoods: (json['identified_foods'] as List<dynamic>?)
                 ?.map((e) => IdentifiedFood.fromJson(e as Map<String, dynamic>))
                 .toList() ??
@@ -159,9 +161,12 @@ class MealPlanFoodItem {
 
   factory MealPlanFoodItem.fromJson(Map<String, dynamic> json) =>
       MealPlanFoodItem(
-        itemId: json['item_id'] as String?,
-        foodId: json['food_id'] as String?,
-        foodName: json['food_name'] as String?,
+        itemId: (json['item_id'] ?? json['meal_plan_food_id'])?.toString(),
+        foodId: json['food_id']?.toString(),
+        foodName: (json['food_name'] ??
+                json['food_name_en'] ??
+                json['food_name_sw'])
+            ?.toString(),
         mealType: json['meal_type'] as String?,
         servingSize: (json['serving_size_g'] as num?)?.toDouble() ?? 0.0,
         notes: json['notes'] as String?,

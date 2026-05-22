@@ -37,10 +37,36 @@ extension MealLogModelX on MealLogModel {
         id: id,
         userId: userId,
         foodId: foodId,
-        mealPeriod: MealPeriod.values.firstWhere((e) => e.name == mealPeriod),
+        mealPeriod: MealPeriod.values.firstWhere(
+          (e) => e.name == mealPeriod.toLowerCase(),
+        ),
         quantity: quantity,
         unit: unit,
         loggedAt: loggedAt,
         synced: synced,
       );
+
+  MealEntry toEntityFromApi(Map<String, dynamic> json) {
+    return toEntity().copyWithDisplay(
+      foodNameSw: json['foodNameSw'] as String?,
+      kcal: (json['kcal'] as num?)?.toDouble(),
+    );
+  }
+}
+
+extension MealEntryDisplay on MealEntry {
+  MealEntry copyWithDisplay({String? foodNameSw, double? kcal}) {
+    return MealEntry(
+      id: id,
+      userId: userId,
+      foodId: foodId,
+      mealPeriod: mealPeriod,
+      quantity: quantity,
+      unit: unit,
+      loggedAt: loggedAt,
+      synced: synced,
+      foodNameSw: foodNameSw ?? this.foodNameSw,
+      kcal: kcal ?? this.kcal,
+    );
+  }
 }

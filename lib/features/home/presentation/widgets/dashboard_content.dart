@@ -3,132 +3,113 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lishe_app/features/meal_logging/domain/entities/meal_entry.dart';
-import 'package:lishe_app/features/meal_logging/presentation/widgets/meal_card.dart'
-    show foodByIdProvider;
 import 'package:lishe_app/features/weight_tracking/domain/entities/weight_entry.dart'
     show WeightEntry;
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_radius.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/routes.dart';
-import '../../../../l10n/app_localizations.dart';
+import '../../../../core/theme/lishe_theme_extension.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/loading_indicator.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../meal_logging/presentation/providers/meal_provider.dart';
 import '../../../weight_tracking/presentation/providers/weight_provider.dart';
-import 'widgets/welcome_card.dart';
+import 'dashboard_section_card.dart';
+import 'nutrition_macro_ring.dart';
 import 'widgets/quick_actions.dart';
+import 'widgets/welcome_card.dart';
 
 class DashboardContent extends ConsumerWidget {
   const DashboardContent({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     final user = ref.watch(authNotifierProvider.select((state) => state.user));
     final nutritionAsync = ref.watch(dailyNutritionProvider);
     final bmiAsync = ref.watch(bmiProvider);
     final weightEntriesAsync = ref.watch(weightEntriesProvider);
+    final ext = context.lisheTheme;
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(AppDimensions.paddingMedium),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Welcome Card
-          WelcomeCard(user: user),
-          SizedBox(height: 20.h),
-
-          // Quick Actions
-          const QuickActions(),
-          SizedBox(height: 20.h),
-
-          // Nutrition Summary
-          _buildNutritionSummary(context, nutritionAsync),
-          SizedBox(height: 20.h),
-
-          // Weight & BMI Card
-          _buildWeightCard(context, bmiAsync, weightEntriesAsync),
-          SizedBox(height: 20.h),
-
-          // Food Guide
-          _buildFoodGuide(context),
-          SizedBox(height: 20.h),
-
-          // Daily Tip
-          _buildDailyTip(context),
-          SizedBox(height: 20.h),
-
-          // Recent Meals
-          _buildRecentMeals(context, ref),
-        ],
+    return Container(
+      color: AppColors.adaptiveBackground(Theme.of(context).brightness),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.screenHorizontal.w,
+          AppSpacing.lg.h,
+          AppSpacing.screenHorizontal.w,
+          AppSpacing.huge.h,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WelcomeCard(user: user),
+            SizedBox(height: AppSpacing.xxl.h),
+            const QuickActions(),
+            SizedBox(height: AppSpacing.xxl.h),
+            _buildNutritionSummary(context, nutritionAsync),
+            SizedBox(height: AppSpacing.xxl.h),
+            _buildWeightCard(context, bmiAsync, weightEntriesAsync),
+            SizedBox(height: AppSpacing.xxl.h),
+            _buildFoodGuide(context),
+            SizedBox(height: AppSpacing.xxl.h),
+            _buildDailyTip(context, ext),
+            SizedBox(height: AppSpacing.xxl.h),
+            _buildRecentMeals(context, ref),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildNutritionSummary(
-      BuildContext context, AsyncValue<Map<String, double>> asyncValue) {
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(16.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Lishe ya Leo',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                TextButton(
-                  onPressed: () {
-                    context.push(Routes.mealLogging);
-                  },
-                  child: const Text('Ona Milo'),
-                ),
-              ],
-            ),
-            SizedBox(height: 12.h),
-            asyncValue.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
-              data: (summary) {
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _NutritionProgressItem(
-                      label: 'Kalori',
-                      current: summary['calories'] ?? 0,
-                      target: 2000,
-                      unit: 'kcal',
-                      color: Colors.orange,
-                    ),
-                    _NutritionProgressItem(
-                      label: 'Protini',
-                      current: summary['protein'] ?? 0,
-                      target: 50,
-                      unit: 'g',
-                      color: Colors.red,
-                    ),
-                    _NutritionProgressItem(
-                      label: 'Wanga',
-                      current: summary['carbs'] ?? 0,
-                      target: 250,
-                      unit: 'g',
-                      color: Colors.green,
-                    ),
-                    _NutritionProgressItem(
-                      label: 'Mafuta',
-                      current: summary['fat'] ?? 0,
-                      target: 65,
-                      unit: 'g',
-                      color: Colors.amber,
-                    ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
+    BuildContext context,
+    AsyncValue<Map<String, double>> asyncValue,
+  ) {
+    return DashboardSectionCard(
+      title: 'Lishe ya Leo',
+      actionLabel: 'Ona Milo',
+      onAction: () => context.push(Routes.mealLogging),
+      child: asyncValue.when(
+        loading: () => const Center(child: LoadingIndicator(size: 32)),
+        error: (err, _) => Text('Error: $err'),
+        data: (summary) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              NutritionMacroRing(
+                label: 'Kalori',
+                current: summary['calories'] ?? 0,
+                target: 2000,
+                unit: 'kcal',
+                color: AppColors.carbohydrates,
+              ),
+              NutritionMacroRing(
+                label: 'Protini',
+                current: summary['protein'] ?? 0,
+                target: 50,
+                unit: 'g',
+                color: AppColors.protein,
+              ),
+              NutritionMacroRing(
+                label: 'Wanga',
+                current: summary['carbs'] ?? 0,
+                target: 250,
+                unit: 'g',
+                color: AppColors.vegetables,
+              ),
+              NutritionMacroRing(
+                label: 'Mafuta',
+                current: summary['fat'] ?? 0,
+                target: 65,
+                unit: 'g',
+                color: AppColors.fats,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -138,240 +119,196 @@ class DashboardContent extends ConsumerWidget {
     AsyncValue<double?> bmiAsync,
     AsyncValue<List<WeightEntry>> weightEntriesAsync,
   ) {
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(16.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Uzito na BMI',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                TextButton(
-                  onPressed: () {
-                    context.push(Routes.weightProgress);
-                  },
-                  child: const Text('Ona Zaidi'),
-                ),
-              ],
-            ),
-            SizedBox(height: 12.h),
-            weightEntriesAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
-              data: (entries) {
-                final currentWeight =
-                    entries.isNotEmpty ? entries.last.weight : 0.0;
-                final previousWeight = entries.length > 1
-                    ? entries[entries.length - 2].weight
-                    : null;
-                final change = previousWeight != null
-                    ? currentWeight - previousWeight
-                    : 0.0;
+    return DashboardSectionCard(
+      title: 'Uzito na BMI',
+      actionLabel: 'Ona Zaidi',
+      onAction: () => context.push(Routes.weightProgress),
+      child: weightEntriesAsync.when(
+        loading: () => const Center(child: LoadingIndicator(size: 32)),
+        error: (err, _) => Text('Error: $err'),
+        data: (entries) {
+          final currentWeight =
+              entries.isNotEmpty ? entries.last.weight : 0.0;
+          final previousWeight =
+              entries.length > 1 ? entries[entries.length - 2].weight : null;
+          final change =
+              previousWeight != null ? currentWeight - previousWeight : 0.0;
 
-                return Row(
+          return Row(
+            children: [
+              Expanded(
+                child: Column(
                   children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            currentWeight > 0
-                                ? '${currentWeight.toStringAsFixed(1)} kg'
-                                : '-- kg',
-                            style: Theme.of(context).textTheme.headlineSmall,
+                    Text(
+                      currentWeight > 0
+                          ? '${currentWeight.toStringAsFixed(1)} kg'
+                          : '-- kg',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
-                          Text('Uzito wa Sasa'),
-                          if (change != 0)
-                            Text(
-                              '${change > 0 ? '+' : ''}${change.toStringAsFixed(1)} kg',
-                              style: TextStyle(
-                                color: change > 0
-                                    ? AppColors.error
-                                    : AppColors.success,
-                                fontSize: 12.sp,
-                              ),
+                    ),
+                    SizedBox(height: AppSpacing.xs.h),
+                    Text(
+                      'Uzito wa Sasa',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                    ),
+                    if (change != 0)
+                      Text(
+                        '${change > 0 ? '+' : ''}${change.toStringAsFixed(1)} kg',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: change > 0
+                                  ? AppColors.error
+                                  : AppColors.success,
                             ),
-                        ],
                       ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 40.h,
-                      color: AppColors.divider,
-                    ),
-                    Expanded(
-                      child: bmiAsync.when(
-                        loading: () => const CircularProgressIndicator(),
-                        error: (_, __) => const Text('--'),
-                        data: (bmi) {
-                          if (bmi == null) {
-                            return const Text('Weka urefu\nkwenye wasifu');
-                          }
-                          final category = _getBMICategory(bmi);
-                          return Column(
-                            children: [
-                              Text(
-                                bmi.toStringAsFixed(1),
-                                style:
-                                    Theme.of(context).textTheme.headlineSmall,
-                              ),
-                              Text(category),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
                   ],
-                );
-              },
-            ),
-          ],
-        ),
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 48.h,
+                color: AppColors.divider,
+              ),
+              Expanded(
+                child: bmiAsync.when(
+                  loading: () => const LoadingIndicator(size: 24),
+                  error: (_, __) => const Text('--'),
+                  data: (bmi) {
+                    if (bmi == null) {
+                      return Text(
+                        'Weka urefu\nkwenye wasifu',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        Text(
+                          bmi.toStringAsFixed(1),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          _getBMICategory(bmi),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
   Widget _buildFoodGuide(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: EdgeInsets.all(16.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Mwongozo wa Chakula',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            SizedBox(height: 12.h),
-            Container(
-              width: double.infinity,
-              height: 300.h,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12.r),
-                child: Image.asset(
-                  'assets/images/lishe.jpg',
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: Colors.grey.shade100,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.broken_image,
-                            size: 64.sp,
-                            color: Colors.grey.shade400,
-                          ),
-                          SizedBox(height: 8.h),
-                          Text(
-                            'Mwongozo wa chakula\nhaujapatikana',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 14.sp,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-            SizedBox(height: 12.h),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Mwongozo wa chakula bora kulingana na vikundi vya chakula vya Tanzania',
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: AppColors.textSecondary,
+    return DashboardSectionCard(
+      title: 'Mwongozo wa Chakula',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: AppRadius.mdAll,
+            child: AspectRatio(
+              aspectRatio: 4 / 3,
+              child: Image.asset(
+                'assets/images/lishe.jpg',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: AppColors.surfaceVariant,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 48.sp,
+                          color: AppColors.textTertiary,
+                        ),
+                        SizedBox(height: AppSpacing.sm.h),
+                        Text(
+                          'Mwongozo wa chakula\nhaujapatikana',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: () {
-                    // TODO: Add fullscreen view or detailed explanation
-                  },
-                  icon: Icon(
-                    Icons.fullscreen,
-                    size: 16.sp,
-                  ),
-                  label: Text(
-                    'Ona Kikubwa',
-                    style: TextStyle(fontSize: 12.sp),
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                  ),
-                ),
-              ],
+                  );
+                },
+              ),
             ),
-          ],
-        ),
+          ),
+          SizedBox(height: AppSpacing.md.h),
+          Text(
+            'Mwongozo wa chakula bora kulingana na vikundi vya chakula vya Tanzania',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildDailyTip(BuildContext context) {
+  Widget _buildDailyTip(BuildContext context, LisheThemeExtension ext) {
     return Container(
-      padding: EdgeInsets.all(16.w),
+      padding: EdgeInsets.all(AppSpacing.lg.w),
       decoration: BoxDecoration(
-        color: AppColors.primary.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(16.r),
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primaryContainer,
+            ext.heroGradient.last,
+          ],
+        ),
+        borderRadius: AppRadius.mdAll,
         border: Border.all(
-          color: AppColors.primary.withOpacity(0.1),
+          color: AppColors.primary.withValues(alpha: 0.15),
         ),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: EdgeInsets.all(10.w),
+            padding: EdgeInsets.all(AppSpacing.md.w),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.lightbulb_outline,
+              Icons.lightbulb_outline_rounded,
               color: AppColors.primary,
               size: 24.sp,
             ),
           ),
-          SizedBox(width: 12.w),
+          SizedBox(width: AppSpacing.md.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Kidokezo cha Siku',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                    fontSize: 14.sp,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
-                SizedBox(height: 4.h),
+                SizedBox(height: AppSpacing.xs.h),
                 Text(
                   'Ongeza mboga za majani kama mchicha au sukuma wiki katika mlo wako kwa afya bora na kinga.',
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
             ),
@@ -387,45 +324,38 @@ class DashboardContent extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Milo ya Hivi Karibuni',
-          style: Theme.of(context).textTheme.titleLarge,
+        const SectionHeader(
+          title: 'Milo ya Hivi Karibuni',
+          padding: EdgeInsets.zero,
         ),
-        SizedBox(height: 12.h),
+        SizedBox(height: AppSpacing.md.h),
         todayMealsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(child: Text('Error: $err')),
+          loading: () => const Center(child: LoadingIndicator(size: 32)),
+          error: (err, _) => Text('Error: $err'),
           data: (meals) {
             if (meals.isEmpty) {
-              return Container(
-                padding: EdgeInsets.symmetric(vertical: 24.h),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.restaurant_menu_outlined,
-                        size: 40.sp,
-                        color: AppColors.textSecondary,
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        'Bado hujaweka mlo wowote leo',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
+              return EmptyState(
+                icon: Icons.restaurant_menu_outlined,
+                title: 'Bado hujaweka mlo wowote leo',
+                message: 'Gusa Weka Mlo ili kuanza kufuatilia lishe yako.',
               );
             }
 
-            return ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: meals.length > 3 ? 3 : meals.length,
-              itemBuilder: (context, index) {
-                final meal = meals[index];
-                return _RecentMealItem(meal: meal);
-              },
+            return AppCard(
+              elevation: 0,
+              padding: EdgeInsets.zero,
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: meals.length > 3 ? 3 : meals.length,
+                separatorBuilder: (_, __) => Divider(
+                  height: 1,
+                  color: AppColors.divider,
+                ),
+                itemBuilder: (context, index) {
+                  return _RecentMealItem(meal: meals[index]);
+                },
+              ),
             );
           },
         ),
@@ -441,93 +371,42 @@ class DashboardContent extends ConsumerWidget {
   }
 }
 
-class _NutritionProgressItem extends StatelessWidget {
-  final String label;
-  final double current;
-  final double target;
-  final String unit;
-  final Color color;
-
-  const _NutritionProgressItem({
-    required this.label,
-    required this.current,
-    required this.target,
-    required this.unit,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = current / target;
-
-    return Column(
-      children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            SizedBox(
-              width: 50.w,
-              height: 50.w,
-              child: CircularProgressIndicator(
-                value: progress > 1 ? 1 : progress,
-                backgroundColor: color.withOpacity(0.1),
-                valueColor: AlwaysStoppedAnimation<Color>(color),
-                strokeWidth: 4,
-              ),
-            ),
-            Text(
-              current.toStringAsFixed(0),
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 4.h),
-        Text(
-          label,
-          style: TextStyle(fontSize: 10.sp),
-        ),
-        Text(
-          unit,
-          style: TextStyle(
-            fontSize: 9.sp,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _RecentMealItem extends ConsumerWidget {
+class _RecentMealItem extends StatelessWidget {
   final MealEntry meal;
 
   const _RecentMealItem({required this.meal});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final foodAsync = ref.watch(foodByIdProvider(meal.foodId));
+  Widget build(BuildContext context) {
+    final foodLabel = meal.foodNameSw?.trim().isNotEmpty == true
+        ? meal.foodNameSw!
+        : 'Chakula';
 
     return ListTile(
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg.w,
+        vertical: AppSpacing.xs.h,
+      ),
       leading: CircleAvatar(
-        backgroundColor: _getPeriodColor(meal.mealPeriod).withOpacity(0.1),
+        backgroundColor: _getPeriodColor(meal.mealPeriod).withValues(alpha: 0.12),
         child: Icon(
           _getPeriodIcon(meal.mealPeriod),
           color: _getPeriodColor(meal.mealPeriod),
-          size: 18.sp,
+          size: 20.sp,
         ),
       ),
-      title: foodAsync.when(
-        loading: () => const Text('Loading...'),
-        error: (_, __) => const Text('Error'),
-        data: (food) => Text(food?.nameSw ?? 'Unknown'),
+      title: Text(foodLabel),
+      subtitle: Text(
+        '${meal.quantity} ${meal.unit}',
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.textSecondary,
+            ),
       ),
-      subtitle: Text('${meal.quantity} ${meal.unit}'),
       trailing: Text(
         '${meal.loggedAt.hour}:${meal.loggedAt.minute.toString().padLeft(2, '0')}',
-        style: TextStyle(color: AppColors.textSecondary),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.textTertiary,
+            ),
       ),
     );
   }
@@ -535,30 +414,26 @@ class _RecentMealItem extends ConsumerWidget {
   IconData _getPeriodIcon(MealPeriod period) {
     switch (period) {
       case MealPeriod.breakfast:
-        return Icons.wb_sunny;
+        return Icons.wb_sunny_rounded;
       case MealPeriod.lunch:
         return Icons.wb_sunny_outlined;
       case MealPeriod.dinner:
-        return Icons.nights_stay;
+        return Icons.nights_stay_rounded;
       case MealPeriod.snack:
-        return Icons.cookie;
+        return Icons.cookie_rounded;
     }
   }
 
   Color _getPeriodColor(MealPeriod period) {
     switch (period) {
       case MealPeriod.breakfast:
-        return Colors.orange;
+        return AppColors.carbohydrates;
       case MealPeriod.lunch:
         return AppColors.primary;
       case MealPeriod.dinner:
-        return Colors.indigo;
+        return AppColors.secondary;
       case MealPeriod.snack:
-        return Colors.purple;
+        return AppColors.fruits;
     }
   }
-}
-
-extension on Object? {
-  get nameSw => null;
 }

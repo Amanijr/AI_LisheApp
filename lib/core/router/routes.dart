@@ -19,4 +19,16 @@ class Routes {
   static const String chat = '/chat';
   static const String reminders = '/reminders';
   static const String foodSearch = '/food-search';
+
+  // Onboarding Routes
+  static const String onboardingWelcome = '/onboarding/welcome';
+  static const String onboardingGoal = '/onboarding/goal';
+  static const String onboardingActivity = '/onboarding/activity';
+  static const String onboardingBasicInfo = '/onboarding/basic-info';
+  static const String onboardingAge = '/onboarding/age';
+  static const String onboardingDietType = '/onboarding/diet-type';
+  static const String onboardingAllergies = '/onboarding/allergies';
+  static const String onboardingPreferredFoods = '/onboarding/preferred-foods';
+  static const String onboardingComplete = '/onboarding/complete';
+  static const String onboardingBmiRecommendations = '/onboarding/bmi-recommendations';
 }

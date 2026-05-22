@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/network/ai_remote_datasource.dart';
 import '../../../../core/network/api_client_provider.dart';
+import '../../../../core/network/api_error.dart';
+import '../../../../core/network/request_validators.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
@@ -42,19 +44,49 @@ class ChatNotifier extends StateNotifier<ChatState> {
   final Ref _ref;
 
   ChatNotifier(this._ref) : super(const ChatState()) {
-    _loadWelcomeMessage();
+    _bootstrap();
   }
 
-  void _loadWelcomeMessage() {
-    state = state.copyWith(messages: [
-      ChatMessage(
+  ChatMessage get _welcomeMessage => ChatMessage(
         id: const Uuid().v4(),
         content:
             'Habari! Mimi ni msaidizi wako wa lishe. Unaweza kuniuliza swali lolote kuhusu vyakula, lishe, au afya. Ninawezaje kukusaidia leo?',
         isUser: false,
         timestamp: DateTime.now(),
-      ),
-    ]);
+      );
+
+  Future<void> _bootstrap() async {
+    if (state.isLoading) return;
+    state = state.copyWith(messages: [_welcomeMessage], isLoading: true);
+    try {
+      final remote = _ref.read(aiRemoteDataSourceProvider);
+      final history = await remote.getChatHistory();
+      if (history.isEmpty) {
+        state = state.copyWith(isLoading: false);
+        return;
+      }
+
+      final loaded = <ChatMessage>[_welcomeMessage];
+      for (final item in history) {
+        loaded.add(ChatMessage(
+          id: '${item.logId}_user',
+          content: item.userMessage,
+          isUser: true,
+          timestamp: DateTime.tryParse(item.createdAt) ?? DateTime.now(),
+          status: MessageStatus.sent,
+        ));
+        loaded.add(ChatMessage(
+          id: '${item.logId}_ai',
+          content: item.aiResponse,
+          isUser: false,
+          timestamp: DateTime.tryParse(item.createdAt) ?? DateTime.now(),
+          status: MessageStatus.sent,
+        ));
+      }
+      state = state.copyWith(messages: loaded, isLoading: false);
+    } catch (_) {
+      state = state.copyWith(isLoading: false);
+    }
   }
 
   Future<void> sendMessage(String content) async {
@@ -144,7 +176,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       state = state.copyWith(
         messages: withoutTyping,
         isLoading: false,
-        errorMessage: 'Imeshindwa kupata jibu. Tafadhali angalia mtandao wako.',
+        errorMessage: ApiErrorMapper.toUserMessage(e),
       );
     }
   }
@@ -153,7 +185,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
   void reset() {
     state = const ChatState();
-    _loadWelcomeMessage();
+    _bootstrap();
   }
 }
 

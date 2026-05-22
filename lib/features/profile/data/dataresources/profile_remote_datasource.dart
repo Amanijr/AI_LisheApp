@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/network/api_response.dart';
+import '../models/user_profile_mapper.dart';
 import '../models/user_profile_model.dart';
 
 abstract class ProfileRemoteDataSource {
@@ -18,16 +20,24 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<UserProfileModel> getProfile() async {
     final response = await dio.get(ApiEndpoints.profile);
-    return UserProfileModel.fromJson(response.data);
+    final dto = ApiResponse.dataMap(response.data);
+    if (dto == null) {
+      throw const FormatException('Profile response missing data');
+    }
+    return UserProfileMapper.fromUserDto(dto);
   }
 
   @override
   Future<UserProfileModel> updateProfile(UserProfileModel profile) async {
     final response = await dio.put(
       ApiEndpoints.profile,
-      data: profile.toJson(),
+      data: UserProfileMapper.toUpdatePayload(profile),
     );
-    return UserProfileModel.fromJson(response.data);
+    final dto = ApiResponse.dataMap(response.data);
+    if (dto == null) {
+      throw const FormatException('Profile update response missing data');
+    }
+    return UserProfileMapper.fromUserDto(dto);
   }
 
   @override

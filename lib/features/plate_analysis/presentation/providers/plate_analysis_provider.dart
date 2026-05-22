@@ -1,12 +1,13 @@
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/ai_remote_datasource.dart';
-import '../../../../core/network/api_client_provider.dart';
+import '../../../../core/network/api_client_provider.dart' show createUploadDio;
+import '../../../../core/network/api_error.dart';
 
 // ─── Provider ────────────────────────────────────────────────────────────────
 
 final plateAiDataSourceProvider = Provider<AiRemoteDataSource>((ref) {
-  return AiRemoteDataSourceImpl(ref.watch(dioClientProvider));
+  return AiRemoteDataSourceImpl(createUploadDio(ref));
 });
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -42,6 +43,8 @@ class PlateAnalysisNotifier extends StateNotifier<PlateAnalysisState> {
   PlateAnalysisNotifier(this._remote) : super(const PlateAnalysisState());
 
   Future<void> analyzeImage(dynamic imageFile) async {
+    if (state.isLoading) return;
+
     state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
@@ -51,7 +54,7 @@ class PlateAnalysisNotifier extends StateNotifier<PlateAnalysisState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Imeshindwa kuchanganua picha. Tafadhali jaribu tena.',
+        errorMessage: ApiErrorMapper.toUserMessage(e),
       );
     }
   }

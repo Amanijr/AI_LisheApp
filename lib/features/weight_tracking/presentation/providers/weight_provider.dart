@@ -4,6 +4,8 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/utils/timeout_utils.dart';
 import '../../data/datasources/weight_remote_datasource.dart';
 import '../../data/models/bmi_model.dart';
+import '../../../../core/network/api_error.dart';
+import '../../../../core/network/request_validators.dart';
 import '../../data/repositories/weight_repository_impl.dart';
 import '../../domain/entities/weight_entry.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -127,6 +129,14 @@ class AddWeightNotifier extends StateNotifier<AddWeightState> {
   void updateNote(String? note) => state = state.copyWith(note: note);
 
   Future<bool> submit() async {
+    if (state.isSubmitting) return false;
+
+    final weightError = RequestValidators.weightKg(state.weight);
+    if (weightError != null) {
+      state = state.copyWith(errorMessage: weightError);
+      return false;
+    }
+
     final authState = _ref.read(authNotifierProvider);
     final userId = authState.user?.id;
     if (userId == null) {
@@ -152,7 +162,7 @@ class AddWeightNotifier extends StateNotifier<AddWeightState> {
     } catch (e) {
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: e.toString(),
+        errorMessage: ApiErrorMapper.toUserMessage(e),
       );
       return false;
     }
